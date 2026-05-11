@@ -237,7 +237,7 @@ function cardHTML(item){
     <div class="card-title">${title}</div>
   </div>`;
 }
-async function openItem(id,type){window._modalId=id;window._modalType=type;
+async function openItem(id,type){window._modalId=id;window._modalType=type;window._modalId=id;window._modalType=type;
   loader(true);
   const [details,credits]=await Promise.all([
     api(`/${type}/${id}`,{append_to_response:'videos'}),
