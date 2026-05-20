@@ -156,12 +156,12 @@ let currentType='movie',heroItem=null,searchTimer=null;
 const SERVERS={
   movie:[
     {name:'Server 1',url:id=>`https://vidsrc.me/embed/movie?tmdb=${id}`},
-    {name:'Server 2',url:id=>`https://vidsrc.to/embed/movie/${id}`},
-    {name:'Server 3',url:id=>`https://multiembed.mov/?video_id=${id}&tmdb=1`}
+    {name:'Server 2',url:id=>`https://vidsrc.xyz/embed/movie?tmdb=${id}`},
+    {name:'Server 3',url:id=>`https://multiembed.mov/directstream.php?video_id=${id}&tmdb=1`}
   ],
   tv:[
     {name:'Server 1',url:(id,s,e)=>`https://vidsrc.me/embed/tv?tmdb=${id}&season=${s}&episode=${e}`},
-    {name:'Server 2',url:(id,s,e)=>`https://vidsrc.to/embed/tv/${id}/${s}/${e}`}
+    {name:'Server 2',url:(id,s,e)=>`https://vidsrc.xyz/embed/tv?tmdb=${id}&season=${s}&episode=${e}`}
   ]
 };
 async function api(path,params={}){
@@ -299,55 +299,6 @@ async function doSearch(q){
 }
 function goHome(){document.getElementById('search-input').value='';document.getElementById('search-results').classList.remove('show');document.getElementById('main-content').style.display='block'}
 loadHome();
-const OSUB_KEY='sn99BDZqkF9fqOVEYndg6V51CRia9cdw';
-let subCues=[],subTimer=null,subActive=false,subStart=null;
-async function loadSubtitles(){
-  const id=window._modalId,type=window._modalType;
-  if(!id){alert('Abre una película primero');return;}
-  const lang=document.getElementById('sub-lang-select').value;
-  const ov=document.getElementById('subtitle-overlay');
-  ov.innerHTML='<span style="background:rgba(0,0,0,.8);color:#fff;padding:4px 12px;border-radius:4px">Buscando...</span>';
-  try{
-    const r=await fetch('https://api.opensubtitles.com/api/v1/subtitles?tmdb_id='+id+'&languages='+lang+'&type='+(type==='movie'?'movie':'episode'),{headers:{'Api-Key':OSUB_KEY,'Content-Type':'application/json'}});
-    const data=await r.json();
-    if(!data.data||!data.data.length){ov.innerHTML='<span style="background:rgba(0,0,0,.8);color:#fff;padding:4px 12px;border-radius:4px">Sin subtítulos</span>';setTimeout(()=>ov.innerHTML='',3000);return;}
-    const fid=data.data[0].attributes.files[0].file_id;
-    const dl=await fetch('https://api.opensubtitles.com/api/v1/download',{method:'POST',headers:{'Api-Key':OSUB_KEY,'Content-Type':'application/json'},body:JSON.stringify({file_id:fid})});
-    const dld=await dl.json();
-    const srt=await (await fetch(dld.link)).text();
-    subCues=parseSRT(srt);subActive=true;subStart=Date.now();
-    document.getElementById('sub-clear').style.display='inline-block';
-    document.getElementById('sub-toggle').style.display='inline-block';
-    ov.innerHTML='<span style="background:rgba(0,0,0,.8);color:#fff;padding:4px 12px;border-radius:4px">✓ Cargados</span>';
-    setTimeout(()=>{ov.innerHTML='';startSubTimer();},1500);
-  }catch(e){ov.innerHTML='<span style="background:rgba(0,0,0,.8);color:#fff;padding:4px 12px;border-radius:4px">Error: '+e.message+'</span>';setTimeout(()=>ov.innerHTML='',3000);}
-}
-function parseSRT(srt){
-  const cues=[];
-  srt.trim().split(/
-\s*
-/).forEach(b=>{
-    const l=b.trim().split('
-');if(l.length<3)return;
-    const t=l[1].match(/(\d+):(\d+):(\d+)[,.](\d+) --> (\d+):(\d+):(\d+)[,.](\d+)/);if(!t)return;
-    cues.push({start:+t[1]*3600+ +t[2]*60+ +t[3]+ +t[4]/1000,end:+t[5]*3600+ +t[6]*60+ +t[7]+ +t[8]/1000,text:l.slice(2).join('
-').replace(/<[^>]+>/g,'')});
-  });return cues;
-}
-function startSubTimer(){
-  if(subTimer)clearInterval(subTimer);
-  subTimer=setInterval(()=>{
-    if(!subActive||!subCues.length)return;
-    const e=(Date.now()-subStart)/1000;
-    const c=subCues.find(x=>e>=x.start&&e<=x.end);
-    const ov=document.getElementById('subtitle-overlay');
-    ov.innerHTML=c?c.text.split('
-').map(l=>'<span style="display:inline-block;background:rgba(0,0,0,.8);color:#fff;font-size:16px;font-weight:600;padding:4px 12px;border-radius:4px;margin:2px 0">'+l+'</span>').join('<br>'):'';
-  },200);
-}
-function toggleSubs(){subActive=!subActive;document.getElementById('sub-toggle').textContent=subActive?'⏸ Pausar Subs':'▶ Reanudar';if(subActive)startSubTimer();else{clearInterval(subTimer);document.getElementById('subtitle-overlay').innerHTML='';}}
-function clearSubs(){subActive=false;subCues=[];clearInterval(subTimer);document.getElementById('subtitle-overlay').innerHTML='';document.getElementById('sub-clear').style.display='none';document.getElementById('sub-toggle').style.display='none';}
-window._modalId=null;window._modalType=null;
 
 // PWA Install
 let deferredPrompt=null;
